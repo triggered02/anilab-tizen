@@ -1,0 +1,7 @@
+services:
+  neko-proxy:
+    build: .
+    container_name: neko-proxy
+    ports:
+      - "8790:8790"
+    restart: unless-stopped
