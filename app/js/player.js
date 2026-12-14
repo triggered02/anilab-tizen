@@ -25,8 +25,16 @@ const Player = {
     if (window.Nav) Nav.invalidate();
     $('#pTitle').textContent = this.post.title || '';
     $('#pSub').textContent = (this.episode.name || ('Episode ' + this.episode.number)) + '  ·  ' + (this.server.name || 'Server');
+    const q0 = localStorage.getItem('neko.quality') || '1080';
+    const qEl0 = $('#pQuality'); if (qEl0) qEl0.textContent = q0 === 'auto' ? 'Auto' : q0 + 'p';
+    const nb = $('#pNextBtn'); if (nb) nb.classList.toggle('hidden', !this.next);
+    const sb = $('#pSubBtn'); if (sb) sb.classList.toggle('on', this.subOn);
+    $('#pLoadingText').textContent = 'Loading…';
     $('#pLoading').classList.remove('hidden');
+    $('#pLoading').classList.remove('error');
+    const eb = $('#pErrorBack'); if (eb) eb.classList.add('hidden');
     $('#playerUI').classList.add('show');
+    this.updatePlayState();
     const subSize = parseInt(localStorage.getItem('neko.subsize') || '36', 10);
     const subEl = $('#subtitle'); if (subEl) subEl.style.fontSize = (subSize || 36) + 'px';
     this.resetHide();
@@ -44,15 +52,16 @@ const Player = {
     const self = this;
     try {
       document.body.classList.add('avplay');
+      const eng = $('#pEngine'); if (eng) eng.textContent = 'AVPlay';
       this.av = webapis.avplay;
       try { this.av.stop(); } catch(e) {}
       try { this.av.close(); } catch(e) {}
       this.av.open(url);
       this.av.setDisplayRect(0, 0, 1920, 1080);
       this.av.setListener({
-        onbufferingstart: function(){ $('#pLoading').classList.remove('hidden'); },
-        onbufferingprogress: function(p){ $('#pLoading').textContent = 'Buffering ' + p + '%'; },
-        onbufferingcomplete: function(){ $('#pLoading').classList.add('hidden'); $('#pLoading').textContent = 'Loading…'; },
+        onbufferingstart: function(){ $('#pLoadingText').textContent = 'Buffering…'; $('#pLoading').classList.remove('hidden'); },
+        onbufferingprogress: function(p){ $('#pLoadingText').textContent = 'Buffering ' + p + '%'; },
+        onbufferingcomplete: function(){ $('#pLoading').classList.add('hidden'); $('#pLoadingText').textContent = 'Loading…'; },
         oncurrentplaytime: function(ms){ self.current = ms; self.paint(); },
         onstreamcompleted: function(){ self.finished(); },
         onerror: function(e){ log('error', 'AVPlay error ' + e); self.fail('Playback error: ' + e); }
@@ -64,6 +73,7 @@ const Player = {
           self.av.play();
           setTimeout(function(){ try { log('info','AVPlay current=' + self.av.getCurrentTime()); } catch(e) {} }, 6000);
           self.playing = true;
+          self.updatePlayState();
           $('#pLoading').classList.add('hidden');
           self.duration = self.av.getTotalTime ? self.av.getTotalTime() : 0;
           self.startTicks();
@@ -78,14 +88,19 @@ const Player = {
   startHTML: function(url) {
     const self = this;
     document.body.classList.remove('avplay');
+    const eng = $('#pEngine'); if (eng) eng.textContent = 'HTML5';
     const wrap = $('#videoWrap');
     wrap.innerHTML = '';
     const v = document.createElement('video');
     v.playsInline = true; v.autoplay = true; v.controls = false;
     wrap.appendChild(v);
     this.video = v;
-    v.addEventListener('loadedmetadata', function(){ self.duration = (v.duration||0)*1000; if (self.startTime > 5000) { try { v.currentTime = self.startTime/1000; } catch(e) {} } $('#pLoading').classList.add('hidden'); self.startTicks(); });
+    v.addEventListener('loadedmetadata', function(){ self.duration = (v.duration||0)*1000; if (self.startTime > 5000) { try { v.currentTime = self.startTime/1000; } catch(e) {} } $('#pLoading').classList.add('hidden'); self.startTicks(); self.updatePlayState(); });
     v.addEventListener('timeupdate', function(){ self.current = (v.currentTime||0)*1000; self.paint(); });
+    v.addEventListener('play', function(){ self.playing = true; self.updatePlayState(); });
+    v.addEventListener('pause', function(){ self.playing = false; self.updatePlayState(); });
+    v.addEventListener('waiting', function(){ $('#pLoadingText').textContent = 'Buffering…'; $('#pLoading').classList.remove('hidden'); });
+    v.addEventListener('playing', function(){ $('#pLoading').classList.add('hidden'); self.playing = true; self.updatePlayState(); });
     v.addEventListener('ended', function(){ self.finished(); });
     v.addEventListener('error', function(){ self.fail('Video error'); });
     if (window.Hls && Hls.isSupported()) {
@@ -138,9 +153,26 @@ const Player = {
 
   paint: function() {
     const d = this.duration || 0, c = this.current || 0;
-    $('#pFill').style.width = (d > 0 ? Math.min(100, c/d*100) : 0) + '%';
-    $('#pCur').textContent = fmtTime(c);
-    $('#pDur').textContent = fmtTime(d);
+    const pct = d > 0 ? Math.min(100, c/d*100) : 0;
+    const fill = $('#pFill'); if (fill) fill.style.width = pct + '%';
+    const knob = $('#pKnob'); if (knob) knob.style.left = pct + '%';
+    const cur = $('#pCur'); if (cur) cur.textContent = fmtTime(c);
+    const dur = $('#pDur'); if (dur) dur.textContent = fmtTime(d);
+    const buf = $('#pBuffer');
+    if (buf) {
+      let b = 0;
+      try {
+        if (this.video && this.video.buffered && this.video.buffered.length && d > 0) b = this.video.buffered.end(this.video.buffered.length - 1) * 1000;
+      } catch(e) {}
+      buf.style.width = (b > 0 ? Math.min(100, b/d*100) : 0) + '%';
+    }
+  },
+
+  updatePlayState: function() {
+    const paused = this.av ? !this.playing : (this.video ? this.video.paused : true);
+    const center = $('#pCenter'); if (center) center.classList.toggle('show', paused);
+    const icon = $('#pToggleIcon'); if (icon) icon.textContent = paused ? '▶' : '❚❚';
+    const label = $('#pToggleLabel'); if (label) label.textContent = paused ? 'Play' : 'Pause';
   },
 
   toggle: function() {
@@ -153,6 +185,7 @@ const Player = {
       if (this.video.paused) { this.video.play(); this.playing = true; }
       else { this.video.pause(); this.playing = false; }
     }
+    this.updatePlayState();
     this.showUI();
   },
 
@@ -179,7 +212,10 @@ const Player = {
 
   fail: function(msg) {
     log('error', msg);
-    $('#pLoading').classList.add('hidden');
+    const loading = $('#pLoading');
+    if (loading) { loading.classList.remove('hidden'); loading.classList.add('error'); }
+    const text = $('#pLoadingText'); if (text) text.textContent = msg;
+    const eb = $('#pErrorBack'); if (eb) eb.classList.remove('hidden');
     toast(msg, 5000);
     this.showUI();
   },
@@ -202,6 +238,9 @@ const Player = {
     if (window.Nav) Nav.invalidate();
     $('#subtitle').textContent = '';
     const un = $('#upNext'); if (un) un.classList.add('hidden');
+    const center = $('#pCenter'); if (center) center.classList.remove('show');
+    const loading = $('#pLoading'); if (loading) { loading.classList.add('hidden'); loading.classList.remove('error'); }
+    const eb = $('#pErrorBack'); if (eb) eb.classList.add('hidden');
     if (this.onExit) { const f = this.onExit; this.onExit = null; f(); }
   },
 
@@ -299,5 +338,10 @@ const Player = {
     $('#subtitle').textContent = s;
   },
 
-  toggleSubs: function() { this.subOn = !this.subOn; if (!this.subOn) $('#subtitle').textContent = ''; toast(this.subOn ? 'Subtitles on' : 'Subtitles off'); }
+  toggleSubs: function() {
+    this.subOn = !this.subOn;
+    if (!this.subOn) $('#subtitle').textContent = '';
+    const b = $('#pSubBtn'); if (b) b.classList.toggle('on', this.subOn);
+    toast(this.subOn ? 'Subtitles on' : 'Subtitles off');
+  }
 };
