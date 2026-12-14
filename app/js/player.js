@@ -738,20 +738,29 @@ const Player = {
   },
 
   openSubtitleMenu: function(){
-    let h = '<h2>Subtitles</h2><p class="m-sub">Track, size, background and sync.</p>';
-    h += '<div class="p-menu-row" data-focusable data-pmenu="subtitle:off"><span>Off</span><span class="val">' + (this.subIndex < 0 ? '<span class="chk">●</span>' : '') + '</span></div>';
+    let tracks = '';
+    tracks += '<div class="p-menu-row" data-focusable data-pmenu="subtitle:off"><span>Off</span><span class="val">' + (this.subIndex < 0 ? '<span class="chk">●</span>' : '') + '</span></div>';
     for (let i=0;i<this.subTracks.length;i++) {
       const t = this.subTracks[i];
-      h += '<div class="p-menu-row" data-focusable data-pmenu="subtitle:' + i + '"><span>' + esc(t.label || t.lang || ('Track ' + (i+1))) + '</span><span class="val">' + (this.subIndex === i ? '<span class="chk">●</span>' : '') + '</span></div>';
+      const label = t.label || t.lang || ('Track ' + (i+1));
+      const code = t.lang ? String(t.lang).toUpperCase() : '';
+      tracks += '<div class="p-menu-row" data-focusable data-pmenu="subtitle:' + i + '"><span>' + esc(label) + (code ? ' <span class="sub-code">' + esc(code) + '</span>' : '') + '</span><span class="val">' + (this.subIndex === i ? '<span class="chk">●</span>' : '') + '</span></div>';
     }
-    h += '<div class="p-menu-row" data-focusable data-pmenu="subsize:28"><span>Size S</span><span class="val">' + (this.subSize === 28 ? '<span class="chk">●</span>' : '') + '</span></div>';
-    h += '<div class="p-menu-row" data-focusable data-pmenu="subsize:36"><span>Size M</span><span class="val">' + (this.subSize === 36 ? '<span class="chk">●</span>' : '') + '</span></div>';
-    h += '<div class="p-menu-row" data-focusable data-pmenu="subsize:44"><span>Size L</span><span class="val">' + (this.subSize === 44 ? '<span class="chk">●</span>' : '') + '</span></div>';
-    h += '<div class="p-menu-row" data-focusable data-pmenu="subbg"><span>Background</span><span class="val">' + (this.subBg ? 'On' : 'Off') + '</span></div>';
-    h += '<div class="p-menu-row" data-focusable data-pmenu="subsync:-0.5"><span>Sync −0.5s</span><span class="val">' + this.subSync.toFixed(1) + 's</span></div>';
-    h += '<div class="p-menu-row" data-focusable data-pmenu="subsync:0.5"><span>Sync +0.5s</span><span class="val">' + this.subSync.toFixed(1) + 's</span></div>';
-    h += '<div class="p-modal-actions"><button class="btn ghost" data-focusable data-pmenu="close">Close</button></div>';
-    this.openPModal(h);
+    if (!this.subTracks.length) tracks += '<div class="subs-empty">No subtitle tracks on this server.</div>';
+    let h = '<div class="p-modal-head"><h2>Subtitles</h2><p class="m-sub">Choose a track, then tune size, background and sync.</p></div>' +
+      '<div class="p-modal-body"><div class="subs-grid">' +
+      '<div class="subs-col"><div class="subs-section">Track</div><div class="subs-tracks">' + tracks + '</div></div>' +
+      '<div class="subs-col"><div class="subs-section">Appearance</div>' +
+      '<div class="p-menu-row" data-focusable data-pmenu="subsize:28"><span>Small</span><span class="val">28 px' + (this.subSize === 28 ? ' <span class="chk">●</span>' : '') + '</span></div>' +
+      '<div class="p-menu-row" data-focusable data-pmenu="subsize:36"><span>Medium</span><span class="val">36 px' + (this.subSize === 36 ? ' <span class="chk">●</span>' : '') + '</span></div>' +
+      '<div class="p-menu-row" data-focusable data-pmenu="subsize:44"><span>Large</span><span class="val">44 px' + (this.subSize === 44 ? ' <span class="chk">●</span>' : '') + '</span></div>' +
+      '<div class="p-menu-row" data-focusable data-pmenu="subbg"><span>Background</span><span class="val">' + (this.subBg ? 'On' : 'Off') + '</span></div>' +
+      '<div class="subs-section">Sync</div>' +
+      '<div class="p-menu-row" data-focusable data-pmenu="subsync:-0.5"><span>Earlier</span><span class="val">−0.5s · ' + this.subSync.toFixed(1) + 's</span></div>' +
+      '<div class="p-menu-row" data-focusable data-pmenu="subsync:0.5"><span>Later</span><span class="val">+0.5s · ' + this.subSync.toFixed(1) + 's</span></div>' +
+      '</div></div></div>' +
+      '<div class="p-modal-actions"><button class="btn ghost" data-focusable data-pmenu="close">Close</button></div>';
+    this.openPModal(h, 'subs');
   },
 
   openQualityMenu: function(){
@@ -769,9 +778,10 @@ const Player = {
     this.openPModal('<h2>' + esc(this.post.title || '') + '</h2><p class="m-sub">' + esc(this.episode.name || '') + ' · ' + esc(this.audioLabel()) + ' · ' + esc(this.qualityLabel || 'Auto') + '</p><p style="font-size:19px;line-height:1.5;color:#c9cdd6">' + esc(this.post.overview || '') + '</p><div class="p-modal-actions"><button class="btn ghost" data-focusable data-pmenu="close">Close</button></div>');
   },
 
-  openPModal: function(html){
+  openPModal: function(html, cls){
     this.modalReturn = this.mode;
     this.mode = 'modal';
+    $('#pModalCard').className = 'p-modal-card' + (cls ? ' ' + cls : '');
     $('#pModalCard').innerHTML = html;
     $('#pModal').classList.remove('hidden');
     this.modalItems = $$('.p-menu-row, .p-modal-actions .btn', $('#pModalCard'));

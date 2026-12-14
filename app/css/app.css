@@ -411,3 +411,15 @@ body.avplay #videoWrap video{display:none}
 .ep-row .copy .name,.ep-row .copy .meta{display:block}
 .ep-row .dur{margin-left:auto;flex:0 0 auto;text-align:right}
 .un-actions .btn{white-space:nowrap}
+.p-modal-card.subs{width:920px;max-height:80vh;padding:0;display:flex;flex-direction:column;overflow:hidden}
+.p-modal-card.subs .p-modal-head{padding:28px 30px 0;flex:0 0 auto}
+.p-modal-card.subs .p-modal-body{padding:14px 30px 0;overflow:hidden;flex:1;min-height:0}
+.p-modal-card.subs .p-modal-actions{padding:14px 30px 24px;border-top:1px solid rgba(255,255,255,.10);margin-top:0;flex:0 0 auto}
+.subs-grid{display:flex;min-height:0}
+.subs-col{width:50%;min-width:0}
+.subs-col + .subs-col{margin-left:28px}
+.subs-section{font-size:15px;text-transform:uppercase;letter-spacing:2px;color:var(--text-2);font-weight:800;margin:8px 0 8px}
+.subs-tracks{max-height:420px;overflow-y:auto;padding-right:6px}
+.subs .p-menu-row{min-height:50px;font-size:18px;padding:6px 12px;margin-bottom:6px}
+.subs .sub-code{font-size:13px;color:var(--text-2);margin-left:6px;font-weight:600}
+.subs-empty{font-size:17px;color:var(--text-2);padding:12px 4px}

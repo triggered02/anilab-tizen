@@ -7,6 +7,7 @@ UI, remote navigation, HLS playback, subtitles, and resume support.
 ![Neko detail](preview-detail.png)
 ![Player](preview-player.png)
 ![Episode drawer](preview-player-drawer.png)
+![Subtitle panel](preview-player-subs.png)
 ![Server picker](preview-servers.png)
 
 ## Features
@@ -19,7 +20,9 @@ UI, remote navigation, HLS playback, subtitles, and resume support.
 - Title details, scores, genres, synopsis, seasons / similar titles
 - Episode rail + SUB and DUB server picker
 - 10-foot media UI: timeline with remaining time, SVG controls, focus ring, seek overlay
-- Episodes drawer with seasons, in-player episode switching, subtitle/audio/quality menus
+- Episodes drawer with seasons, in-player episode switching
+- Two-column subtitles panel: track, size, background, sync
+- Audio and quality menus
 - Up-next countdown, buffering/loading/error/still-watching states
 - Up-next card with countdown in the player
 - HLS playback with **HTML5 + hls.js** on Tizen 6 (1080p/720p/360p)
