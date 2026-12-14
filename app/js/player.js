@@ -11,13 +11,14 @@ const Player = {
   active: false, playing: false, duration: 0, current: 0,
   tickTimer: null, saveTimer: null, hideTimer: null,
   subs: [], subOn: true, subEl: null,
-  onNext: null, onExit: null, next: null,
+  onNext: null, onExit: null, next: null, controlsActive: false, controlEl: null,
 
   open: function(opts) {
     this.post = opts.post; this.episode = opts.episode; this.server = opts.server; this.stream = opts.stream;
     this.onNext = opts.onNext || null; this.onExit = opts.onExit || null; this.next = opts.next || null;
     this.active = true; this.playing = false; this.duration = 0; this.startTime = opts.startTime || 0; this.current = this.startTime;
     this.subs = []; this.subOn = true;
+    this.controlsActive = false; this.controlEl = null;
     const url = Data.hlsURL(this.stream.link);
     $('#player').classList.remove('hidden');
     const fb = $('#pFeedback'); if (fb) { fb.classList.remove('show'); fb.textContent = ''; }
@@ -240,6 +241,7 @@ const Player = {
     $('#subtitle').textContent = '';
     const un = $('#upNext'); if (un) un.classList.add('hidden');
     const center = $('#pCenter'); if (center) center.classList.remove('show');
+    this.controlsActive = false; this.clearControlFocus();
     const loading = $('#pLoading'); if (loading) { loading.classList.add('hidden'); loading.classList.remove('error'); }
     const eb = $('#pErrorBack'); if (eb) eb.classList.add('hidden');
     if (this.onExit) { const f = this.onExit; this.onExit = null; f(); }
@@ -252,6 +254,56 @@ const Player = {
     const t = $('#unTitle'); if (t) t.textContent = this.next.name || ('Episode ' + this.next.number);
     const c = $('#unCount');
     if (c) c.textContent = 'Starts in ' + Math.max(0, Math.round((this.duration - this.current) / 1000)) + 's';
+  },
+
+  controlButtons: function() {
+    return $$('.p-controls button').filter(function(b){ return !b.classList.contains('hidden') && b.offsetWidth > 0; });
+  },
+
+  enterControls: function() {
+    const list = this.controlButtons();
+    if (!list.length) return;
+    this.controlsActive = true;
+    $('#playerUI').classList.add('show');
+    clearTimeout(this.hideTimer);
+    let idx = 0;
+    for (let i=0;i<list.length;i++) if (list[i].getAttribute('data-paction') === 'toggle') { idx = i; break; }
+    this.focusControl(idx);
+    const h = $('#pHint'); if (h) h.textContent = '←→ Move · Enter Select · ↑↓ Back';
+  },
+
+  exitControls: function() {
+    this.controlsActive = false;
+    this.clearControlFocus();
+    const h = $('#pHint'); if (h) h.textContent = '↑↓ Controls · ←→ Seek';
+    this.showUI();
+  },
+
+  focusControl: function(index) {
+    const list = this.controlButtons();
+    if (!list.length) return;
+    this.clearControlFocus();
+    const i = Math.max(0, Math.min(list.length - 1, index));
+    this.controlEl = list[i];
+    this.controlEl.classList.add('focused');
+  },
+
+  clearControlFocus: function() {
+    if (this.controlEl) this.controlEl.classList.remove('focused');
+    this.controlEl = null;
+  },
+
+  moveControl: function(dir) {
+    const list = this.controlButtons();
+    if (!list.length) return;
+    let idx = list.indexOf(this.controlEl);
+    if (idx < 0) idx = 0;
+    this.focusControl(idx + dir);
+  },
+
+  activateControl: function() {
+    if (!this.controlEl) { this.enterControls(); return; }
+    this.controlEl.click();
   },
 
   showFeedback: function(text) {
@@ -268,7 +320,7 @@ const Player = {
   resetHide: function() {
     const self = this;
     clearTimeout(this.hideTimer);
-    this.hideTimer = setTimeout(function(){ if (self.active && self.playing) $('#playerUI').classList.remove('show'); }, 4500);
+    this.hideTimer = setTimeout(function(){ if (self.active && self.playing && !self.controlsActive) $('#playerUI').classList.remove('show'); }, 4500);
   },
 
   setupSubtitles: function(list) {

@@ -696,16 +696,22 @@ document.addEventListener('keydown', function(e) {
   const k = e.keyCode;
   if (Player.active) {
     if (k === 10009 || e.key === 'GoBack' || k === 8) { e.preventDefault(); Player.close(); return; }
-    if (k === 13) { e.preventDefault(); Player.toggle(); return; }
-    if (k === 37) { e.preventDefault(); Player.seek(-10000); return; }
-    if (k === 39) { e.preventDefault(); Player.seek(10000); return; }
-    if (k === 38 || k === 40) { e.preventDefault(); Player.showUI(); return; }
     if (k === 415 || k === 19 || k === 179) { e.preventDefault(); Player.toggle(); return; }
     if (k === 412 || e.key === 'MediaRewind') { e.preventDefault(); Player.seek(-10000); return; }
     if (k === 413 || e.key === 'MediaFastForward') { e.preventDefault(); Player.seek(10000); return; }
     if (k === 403) { e.preventDefault(); Player.toggleSubs(); return; }
     if (k === 404) { e.preventDefault(); nextEpisode(); return; }
-    if (k === 19 || e.key === 'MediaStop') { e.preventDefault(); Player.close(); return; }
+    if (Player.controlsActive) {
+      if (k === 37) { e.preventDefault(); Player.moveControl(-1); return; }
+      if (k === 39) { e.preventDefault(); Player.moveControl(1); return; }
+      if (k === 38 || k === 40) { e.preventDefault(); Player.exitControls(); return; }
+      if (k === 13) { e.preventDefault(); Player.activateControl(); return; }
+      return;
+    }
+    if (k === 38 || k === 40) { e.preventDefault(); Player.enterControls(); return; }
+    if (k === 13) { e.preventDefault(); Player.toggle(); return; }
+    if (k === 37) { e.preventDefault(); Player.seek(-10000); return; }
+    if (k === 39) { e.preventDefault(); Player.seek(10000); return; }
     return;
   }
   const modalOpen = !$('#modal').classList.contains('hidden');

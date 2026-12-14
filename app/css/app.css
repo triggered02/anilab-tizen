@@ -286,3 +286,4 @@ body.avplay #focusRing{display:none}
 #pErrorBack{margin-top:20px}
 .p-loading{text-align:center}
 .p-loading #pLoadingText{max-width:72%;line-height:1.35}
+.p-hint{margin-left:auto;color:rgba(255,255,255,.62);font-size:16px;font-weight:600;letter-spacing:.3px}
