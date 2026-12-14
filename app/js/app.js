@@ -701,6 +701,11 @@ document.addEventListener('keydown', function(e) {
     if (k === 39) { e.preventDefault(); Player.seek(10000); return; }
     if (k === 38 || k === 40) { e.preventDefault(); Player.showUI(); return; }
     if (k === 415 || k === 19 || k === 179) { e.preventDefault(); Player.toggle(); return; }
+    if (k === 412 || e.key === 'MediaRewind') { e.preventDefault(); Player.seek(-10000); return; }
+    if (k === 413 || e.key === 'MediaFastForward') { e.preventDefault(); Player.seek(10000); return; }
+    if (k === 403) { e.preventDefault(); Player.toggleSubs(); return; }
+    if (k === 404) { e.preventDefault(); nextEpisode(); return; }
+    if (k === 19 || e.key === 'MediaStop') { e.preventDefault(); Player.close(); return; }
     return;
   }
   const modalOpen = !$('#modal').classList.contains('hidden');
@@ -741,7 +746,7 @@ window.addEventListener('blur', stopRepeat);
 /* Tizen media keys */
 try {
   if (window.tizen && tizen.tvinputdevice) {
-    ['MediaPlayPause','MediaRewind','MediaFastForward','MediaStop'].forEach(function(k){ try { tizen.tvinputdevice.registerKey(k); } catch(e){} });
+    ['MediaPlayPause','MediaRewind','MediaFastForward','MediaStop','ColorF0Red','ColorF1Green','ColorF2Yellow','ColorF3Blue'].forEach(function(k){ try { tizen.tvinputdevice.registerKey(k); } catch(e){} });
   }
 } catch(e) {}
 
