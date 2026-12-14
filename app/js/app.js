@@ -568,8 +568,8 @@ function renderSettings() {
   }
   let html = '<div class="screen-head"><h1>Settings</h1><span class="sub">Neko for Samsung Tizen</span></div>' +
     '<div class="settings">' +
-    '<div class="settings-row"><div class="settings-label">Relay address<span class="hint">The 24/7 relay that signs Kyoto playback requests.</span></div>' +
-    '<div class="settings-actions"><input id="proxyInput" class="settings-input" type="text" value="' + esc(proxyBase()) + '" placeholder="http://192.168.1.100:8790">' +
+    '<div class="settings-row"><div class="settings-label">Relay address<span class="hint">The 24/7 relay that signs Kyoto playback requests. Press ↓ for Save; Back leaves the field.</span></div>' +
+    '<div class="settings-actions"><input id="proxyInput" class="settings-input" data-focusable type="text" value="' + esc(proxyBase()) + '" placeholder="http://192.168.1.100:8790">' +
     '<button class="btn primary" data-focusable data-proxy-save="1">Save</button><button class="btn ghost" data-focusable data-proxy-test="1">Test</button></div></div>' +
     '<div class="settings-row"><div class="settings-label">Player engine<span class="hint">HTML5 is the Tizen 6 compatibility player. AVPlay uses the TV decoder.</span></div>' +
     '<div class="settings-actions">' + opt(['html5','avplay'], engine, 'engine') + '</div></div>' +
@@ -710,13 +710,42 @@ document.addEventListener('keydown', function(e) {
   }
   const modalOpen = !$('#modal').classList.contains('hidden');
   const inInput = e.target && e.target.tagName === 'INPUT';
+  if (inInput) {
+    if (k === 10009 || e.key === 'GoBack' || k === 8) {
+      e.preventDefault();
+      e.target.blur();
+      if (e.target.id === 'proxyInput') {
+        const save = $('[data-proxy-save]'); if (save) Nav.focus(save, true);
+      } else {
+        Nav.first();
+      }
+      return;
+    }
+    if (e.target.id === 'proxyInput' && k === 40) {
+      e.preventDefault(); e.target.blur();
+      const save = $('[data-proxy-save]'); if (save) Nav.focus(save, true);
+      return;
+    }
+    if (e.target.id === 'proxyInput' && k === 38) {
+      e.preventDefault(); e.target.blur();
+      const backBtn = $('[data-back]'); if (backBtn) Nav.focus(backBtn, true);
+      return;
+    }
+    if (e.target.id === 'proxyInput' && k === 13) {
+      e.preventDefault(); e.target.blur();
+      const save = $('[data-proxy-save]'); if (save) Nav.focus(save, true);
+      return;
+    }
+    return;
+  }
   if (k === 10009 || e.key === 'GoBack' || k === 8) {
-    if (inInput) return;
     e.preventDefault(); back(); return;
   }
-  if (inInput) return;
   if (k === 37 || k === 39 || k === 38 || k === 40) {
     e.preventDefault();
+    if (k === 38 && Nav.current && Nav.current.hasAttribute('data-proxy-save')) {
+      const pi = $('#proxyInput'); if (pi) { Nav.focus(pi, true); return; }
+    }
     if (e.repeat) return;
     const dir = k === 37 ? 'left' : k === 39 ? 'right' : k === 38 ? 'up' : 'down';
     Nav.move(dir);

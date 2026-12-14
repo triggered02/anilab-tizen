@@ -103,6 +103,7 @@ const Nav = {
     if (this.current && this.current !== el) this.current.classList.remove('focused');
     this.current = el;
     el.classList.add('focused');
+    if (el.tagName === 'INPUT') { try { el.focus(); } catch(e) {} }
 
     if (window.Hero) {
       if (el.closest && el.closest('.hero')) Hero.pause(); else Hero.resume();
