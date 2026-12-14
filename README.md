@@ -23,6 +23,7 @@ UI, remote navigation, HLS playback, subtitles, and resume support.
 - SRT / VTT / ASS subtitles (basic ASS text)
 - Resume / Continue Watching with progress cards
 - Persistent offline home cache
+- Known adult titles are hidden from the home showcase; they remain searchable
 - Proxy status dot in the top bar
 - Remote navigation: arrows, Enter, Back, play/pause, ±10 s seek
 

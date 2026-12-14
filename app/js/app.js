@@ -21,6 +21,21 @@ const state = {
   latestPage: 1, categoryPage: 1, searchPage: 1, searchQuery: '', episodeLimit: 60, lastDetailId: null
 };
 
+/* Known adult titles are removed from recommendations and catalogue rails. */
+const NSFW_IDS = {
+  '1000006487':1, '1000001288':1, '1000002448':1, '1000006080':1,
+  '1000004819':1, '1000004006':1, '1000006534':1, '1000006537':1
+};
+const NSFW_TITLE_RE = /interspecies reviewers|do you like big girls|even the student council has its holes|what she fell on|simple yet sexy|overflow|my girlfriend.?s friend|i.?m dating a dark summoner/i;
+function isNSFW(p) {
+  if (!p) return false;
+  if (NSFW_IDS[String(p.id)]) return true;
+  if (String(p.age || '').toUpperCase() === 'RX') return true;
+  const g = String(p.genres || '').toLowerCase();
+  if (/\b(hentai|erotica)\b/.test(g)) return true;
+  return NSFW_TITLE_RE.test(String(p.title || ''));
+}
+
 function setProxyStatus(ok){
   const d = $('#proxyDot'); if (!d) return;
   d.classList.remove('ok','bad','unknown');
@@ -215,9 +230,18 @@ async function renderHome() {
 }
 
 function renderHomeFrom(home) {
-  const f = home.featured || {};
+  let f = home.featured || {};
+  if (isNSFW(f)) {
+    const secs = home.sections || [];
+    for (let i=0;i<secs.length && isNSFW(f);i++) {
+      const ps = secs[i].posts || [];
+      for (let j=0;j<ps.length;j++) {
+        if (ps[j] && ps[j].id && !isNSFW(ps[j])) { f = {id:ps[j].id, poster:ps[j].poster, age:ps[j].age, title:'Featured'}; break; }
+      }
+    }
+  }
   const prog = progressAll();
-  const recents = Object.keys(prog).map(function(k){return prog[k];}).sort(function(a,b){return b.updated-a.updated;}).slice(0,12);
+  const recents = Object.keys(prog).map(function(k){return prog[k];}).filter(function(p){ return !isNSFW({id:p.postId, title:p.title}); }).sort(function(a,b){return b.updated-a.updated;}).slice(0,12);
   state.recents = recents;
   Hero.items = [{id:f.id, title:f.title, poster:f.poster, age:f.age, type:f.type, score:f.score, runtime:f.runtime, premiered:f.premiered, overview:f.overview, genres:f.genres}];
   Hero.index = 0;
@@ -242,12 +266,12 @@ function renderHomeFrom(home) {
     const ps = sections[i].posts || [];
     for (let j=0;j<ps.length && heroCandidates.length<3;j++) {
       const p = ps[j];
-      if (p && p.id && !seen[p.id]) { seen[p.id] = 1; heroCandidates.push(p); }
+      if (p && p.id && !seen[p.id] && !isNSFW(p)) { seen[p.id] = 1; heroCandidates.push(p); }
     }
   }
   let railCount = 0;
   for (let i=0;i<sections.length && railCount<6;i++) {
-    const posts = (sections[i].posts || []).filter(function(p){ return p && p.id && !seen[p.id]; });
+    const posts = (sections[i].posts || []).filter(function(p){ return p && p.id && !seen[p.id] && !isNSFW(p); });
     posts.forEach(function(p){ seen[p.id] = 1; });
     if (posts.length >= 3) {
       html += railHTML(sections[i].name, posts, {});
