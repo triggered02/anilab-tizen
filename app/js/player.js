@@ -44,6 +44,7 @@ const Player = {
     const isTizen6 = /Tizen 6\.0/.test(navigator.userAgent);
     const useHTML = saved === 'html5' || (!saved && isTizen6) || !(window.webapis && webapis.avplay);
     log('info', 'player engine=' + (useHTML ? 'html5' : 'avplay'));
+    if (!useHTML) { const qa = $('#pQuality'); if (qa) qa.textContent = 'Auto'; }
     if (useHTML) this.startHTML(url);
     else this.startAV(url);
   },

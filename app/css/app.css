@@ -284,3 +284,5 @@ body.avplay #focusRing{display:none}
 .p-loading.error{background:rgba(0,0,0,.84)}
 .p-loading.error .spinner{display:none}
 #pErrorBack{margin-top:20px}
+.p-loading{text-align:center}
+.p-loading #pLoadingText{max-width:72%;line-height:1.35}
