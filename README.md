@@ -5,18 +5,24 @@ UI, remote navigation, HLS playback, subtitles, and resume support.
 
 ![Neko home](preview-home.png)
 ![Neko detail](preview-detail.png)
+![Player](preview-player.png)
 ![Server picker](preview-servers.png)
 
 ## Features
 
-- Home hero + Spotlight / Trending / Most Popular / Top 10 rails
+- 10-foot hero with sharp poster + rotating featured titles
+- 270×405 card rails with focus title in the header
+- Unclipped focus-ring overlay and column-preserving remote navigation
+- Home, Spotlight / Trending / Most Popular / Top 10 rails
 - Latest, Genres, Search, My List
 - Title details, scores, genres, synopsis, seasons / similar titles
-- Episode list with SUB and DUB server picker
+- Episode rail + SUB and DUB server picker
+- Up-next card with countdown in the player
 - HLS playback with **HTML5 + hls.js** on Tizen 6 (1080p/720p/360p)
 - **AVPlay** engine selectable in Settings
 - SRT / VTT / ASS subtitles (basic ASS text)
-- Resume / Continue Watching
+- Resume / Continue Watching with progress cards
+- Persistent offline home cache
 - Proxy status dot in the top bar
 - Remote navigation: arrows, Enter, Back, play/pause, ±10 s seek
 

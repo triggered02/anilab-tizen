@@ -5,7 +5,9 @@ const LS = {
   proxy: 'neko.proxy',
   list: 'neko.mylist',
   progress: 'neko.progress',
-  seen: 'neko.seen'
+  seen: 'neko.seen',
+  home: 'neko.home',
+  searches: 'neko.searches'
 };
 
 function proxyBase() {
@@ -67,7 +69,16 @@ async function catalogue(path, ttl) {
 }
 
 const Data = {
-  home: function(){ return catalogue('home', 300000); },
+  home: async function(){
+    try {
+      const data = await catalogue('home', 300000);
+      try { localStorage.setItem(LS.home, JSON.stringify(data)); } catch(err) {}
+      return data;
+    } catch (e) {
+      try { const raw = localStorage.getItem(LS.home); if (raw) return JSON.parse(raw); } catch(err) {}
+      throw e;
+    }
+  },
   latest: function(page){ return catalogue('latest?page=' + (page||1), 120000); },
   categories: function(){ return catalogue('categories', 3600000); },
   category: function(id, page){ return catalogue('category?id=' + encodeURIComponent(id) + '&page=' + (page||1), 120000); },

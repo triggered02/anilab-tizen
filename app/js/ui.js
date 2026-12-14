@@ -1,4 +1,4 @@
-/* UI helpers + TV spatial navigation. */
+/* UI helpers + TV spatial navigation for Tizen 6 / Chromium 76. */
 const $ = function(s, r){ return (r||document).querySelector(s); };
 const $$ = function(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -9,16 +9,26 @@ function toast(msg, ms) {
   clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove('show'); }, ms || 2600);
 }
 
+const CARD_W = 270;
+const CARD_GAP = 24;
+
 const Nav = {
   current: null,
   _list: null,
   _scope: null,
+  _lastFocusId: null,
+  _titleTimer: null,
+  lastIndex: {},
+  railMeta: {},
+
   invalidate: function(){ this._list = null; this._scope = null; },
+
   scope: function(){
     if (!$('#modal').classList.contains('hidden')) return $('#modal');
     if (!$('#player').classList.contains('hidden')) return $('#player');
     return document;
   },
+
   items: function(){
     const scope = this.scope();
     if (this._list && this._scope === scope) return this._list;
@@ -28,47 +38,131 @@ const Nav = {
     list = list.filter(function(e){
       return !e.disabled && e.offsetWidth > 2 && e.offsetHeight > 2;
     });
-    this._list = list; this._scope = scope;
+    this._list = list;
+    this._scope = scope;
     return list;
   },
+
+  railOf: function(el){ return el ? el.closest('.rail') : null; },
+  railId: function(rail){
+    if (!rail) return '';
+    if (!rail.dataset.railId) rail.dataset.railId = 'r' + Math.random().toString(36).slice(2,8);
+    return rail.dataset.railId;
+  },
+  cardsOf: function(rail){ return rail ? $$('.rail-item', rail) : []; },
+  indexOfCard: function(rail, el){ return this.cardsOf(rail).indexOf(el); },
+
+  selectCard: function(rail, index, noScroll){
+    const cards = this.cardsOf(rail);
+    if (!cards.length) return null;
+    const i = Math.max(0, Math.min(cards.length - 1, index));
+    const card = cards[i];
+    if (!noScroll) this.scrollRailTo(rail, i);
+    this.focus(card, true);
+    this.ensureVisible(card);
+    return card;
+  },
+
+  ensureVisible: function(el){
+    const r = el.getBoundingClientRect();
+    const sr = $('#screen').getBoundingClientRect();
+    if (r.top < sr.top + 120 || r.bottom > sr.bottom - 30) {
+      const top = $('#screen').scrollTop + (r.top - sr.top) - 150;
+      $('#screen').scrollTop = Math.max(0, top);
+      positionFocusRing();
+    }
+  },
+
+  scrollRailTo: function(rail, index){
+    const scroll = rail.querySelector('.rail-scroll');
+    if (!scroll) return;
+    const viewport = scroll.offsetWidth;
+    const item = this.cardsOf(rail)[index];
+    const left = item ? item.offsetLeft : 0;
+    let x = left - Math.round(viewport * 0.35);
+    x = Math.max(0, Math.min(x, Math.max(0, (scroll.scrollWidth || 0) - viewport + CARD_GAP)));
+    rail.dataset.offset = String(x);
+    const track = rail.querySelector('.rail-track');
+    if (track) track.style.transform = 'translate3d(' + (-x) + 'px,0,0)';
+    setTimeout(positionFocusRing, 240);
+  },
+
+  setRailLabel: function(rail, text){
+    const label = rail ? rail.querySelector('.rail-focus') : null;
+    if (!label) return;
+    if (text) {
+      label.textContent = text;
+      label.classList.add('show');
+    } else {
+      label.classList.remove('show');
+    }
+  },
+
   focus: function(el, noScroll){
     if (!el) return;
     if (this.current && this.current !== el) this.current.classList.remove('focused');
     this.current = el;
     el.classList.add('focused');
-    if (el.hasAttribute('data-card') && el.getAttribute('data-titled') !== '1') {
-      const cid = el.getAttribute('data-id');
-      el.setAttribute('data-titled','loading');
-      Data.post(cid).then(function(p){
-        if (p && p.title) { const t = el.querySelector('.c-title'); if (t) t.textContent = p.title; el.title = p.title; }
-        el.setAttribute('data-titled','1');
-      }).catch(function(){ el.setAttribute('data-titled','1'); });
+
+    if (window.Hero) {
+      if (el.closest && el.closest('.hero')) Hero.pause(); else Hero.resume();
     }
-    if (!noScroll) {
+    const rail = this.railOf(el);
+    if (rail) {
+      const i = this.indexOfCard(rail, el);
+      if (i >= 0) this.lastIndex[this.railId(rail)] = i;
+      if (!noScroll) this.scrollRailTo(rail, i);
+      this.updateRailLabel(rail, el);
+    }
+
+    if (!noScroll && !rail) {
       const r = el.getBoundingClientRect();
       const sr = $('#screen').getBoundingClientRect();
       const off = r.top < sr.top + 6 || r.bottom > sr.bottom - 6 || r.left < 8 || r.right > sr.right - 8;
       if (off) {
         const smooth = !document.documentElement.classList.contains('no-flex-gap');
-        try { el.scrollIntoView({block:'nearest', inline:'center', behavior:smooth ? 'smooth' : 'auto'}); } catch(e){ el.scrollIntoView(); }
+        try { el.scrollIntoView({block:'center', inline:'nearest', behavior:smooth ? 'smooth' : 'auto'}); } catch(e){ el.scrollIntoView(); }
       }
     }
+
+    positionFocusRing();
   },
+
+  updateRailLabel: function(rail, card){
+    const title = card ? (card.getAttribute('data-title') || card.title || '') : '';
+    this.setRailLabel(rail, title);
+    if (!title && card && card.dataset.id) {
+      const self = this;
+      clearTimeout(this._titleTimer);
+      this._titleTimer = setTimeout(function(){
+        Data.post(card.dataset.id).then(function(p){
+          if (p && p.title) {
+            card.dataset.title = p.title;
+            card.title = p.title;
+            self.setRailLabel(rail, p.title);
+          }
+        }).catch(function(){});
+      }, 150);
+    }
+  },
+
   first: function(){
     const list = this.items();
-    if (!list.length) return;
+    if (!list.length) { const ring = $('#focusRing'); if (ring) ring.classList.remove('show'); return; }
+    const screenAuto = $$('#screen [data-autofocus]');
+    const screenFirst = $$('#screen [data-focusable]');
     const auto = list.filter(function(e){ return e.hasAttribute('data-autofocus'); });
-    this.focus(auto[0] || list[0], true);
+    this.focus(screenAuto[0] || screenFirst[0] || auto[0] || list[0], true);
   },
+
   refresh: function(){
     const list = this.items();
-    if (!list.length) { this.current = null; return; }
-    if (!this.current || list.indexOf(this.current) < 0) this.focus(list[0], true);
+    if (!list.length) { this.current = null; const ring = $('#focusRing'); if (ring) ring.classList.remove('show'); return; }
+    if (!this.current || list.indexOf(this.current) < 0) this.first();
   },
-  move: function(dir){
-    const list = this.items();
-    if (!list.length) return;
-    const cur = this.current && list.indexOf(this.current) >= 0 ? this.current : list[0];
+
+  geometryMove: function(dir, list){
+    const cur = this.current;
     if (!cur) return;
     const a = cur.getBoundingClientRect();
     const ax = a.left + a.width/2, ay = a.top + a.height/2;
@@ -89,19 +183,111 @@ const Nav = {
       if (score < bestScore) { bestScore = score; best = el; }
     }
     if (best) this.focus(best);
+  },
+
+  move: function(dir){
+    const cur = this.current;
+    if (!cur) { this.refresh(); return; }
+    const rail = this.railOf(cur);
+    if (rail && cur.classList.contains('rail-item')) {
+      const i = this.indexOfCard(rail, cur);
+      if (dir === 'left') {
+        if (i > 0) this.selectCard(rail, i - 1);
+        return;
+      }
+      if (dir === 'right') {
+        const cards = this.cardsOf(rail);
+        if (i < cards.length - 1) this.selectCard(rail, i + 1);
+        return;
+      }
+      const rails = $$('#screen .rail');
+      const idx = rails.indexOf(rail);
+      const target = dir === 'down' ? rails[idx+1] : rails[idx-1];
+      if (!target) { this.geometryMove(dir, this.items()); return; }
+      if (target) {
+        const cards = this.cardsOf(target);
+        const cx = cur.getBoundingClientRect().left + cur.getBoundingClientRect().width / 2;
+        let best = 0, bestD = Infinity;
+        for (let n=0;n<cards.length;n++) {
+          const r = cards[n].getBoundingClientRect();
+          const d = Math.abs((r.left + r.width/2) - cx);
+          if (d < bestD) { bestD = d; best = n; }
+        }
+        this.selectCard(target, best);
+        return;
+      }
+      return;
+    }
+    const list = this.items();
+    if (dir === 'left' || dir === 'right') this.geometryMove(dir, list);
+    else this.geometryMove(dir, list);
   }
 };
+
+function positionFocusRing(){
+  const el = Nav.current;
+  const ring = $('#focusRing');
+  if (!el || !ring) return;
+  const r = el.getBoundingClientRect();
+  ring.style.width = r.width + 'px';
+  ring.style.height = r.height + 'px';
+  ring.style.transform = 'translate3d(' + r.left + 'px,' + r.top + 'px,0)';
+  ring.classList.add('show');
+  const compact = !el.classList.contains('card') && !el.classList.contains('server');
+  ring.classList.toggle('compact', compact);
+}
+
+let cardObserver = null;
+function observeCards(){
+  if (!('IntersectionObserver' in window)) {
+    $$('img[data-src]').forEach(function(img){ const src = img.getAttribute('data-src'); if (src) { img.src = src; img.removeAttribute('data-src'); } });
+    return;
+  }
+  if (!cardObserver) {
+    cardObserver = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        const img = entry.target;
+        if (entry.isIntersecting) {
+          const src = img.getAttribute('data-src');
+          if (src) { img.src = src; img.removeAttribute('data-src'); }
+        } else {
+          const r = entry.boundingClientRect;
+          const far = r.top > window.innerHeight * 3 || r.bottom < -window.innerHeight * 2;
+          if (far && img.src && !img.getAttribute('data-src')) {
+            img.setAttribute('data-src', img.src);
+            img.removeAttribute('src');
+          }
+        }
+      });
+    }, {rootMargin:'300px 600px', threshold:.01});
+  }
+  $$('img[data-src]').forEach(function(img){ cardObserver.observe(img); });
+}
 
 function cardHTML(post, opts) {
   opts = opts || {};
   const id = post.id;
   const title = post.title || post.name || '';
-  return '<button class="card ' + (opts.cls||'') + '" data-focusable data-id="' + id + '" data-card="1" ' +
-    (opts.autofocus ? 'data-autofocus ' : '') + (title ? 'data-titled="1" ' : '') + 'title="' + esc(title) + '">' +
-    '<img loading="lazy" src="' + esc(img(post.poster)) + '" alt="' + esc(title) + '">' +
+  return '<button class="rail-item card ' + (opts.cls||'') + '" data-focusable data-id="' + id + '" data-card="1" ' +
+    (opts.autofocus ? 'data-autofocus ' : '') + (title ? 'data-title="' + esc(title) + '" ' : '') + 'title="' + esc(title) + '" aria-label="' + esc(title || 'Title') + '">' +
+    '<img width="270" height="405" data-src="' + esc(img(post.poster)) + '" alt="' + esc(title || 'Poster') + '">' +
     '<div class="shade"></div>' +
     (post.age ? '<div class="c-age">' + esc(post.age) + '</div>' : '') +
-    '<div class="c-title">' + esc(title) + '</div></button>';
+    '</button>';
+}
+
+function progressCardHTML(item, opts) {
+  opts = opts || {};
+  let extra = '';
+  const pct = item.duration ? Math.min(100, Math.max(0, item.time / item.duration * 100)) : 0;
+  const left = item.duration && item.time ? Math.max(0, Math.round((item.duration - item.time) / 60000)) : 0;
+  extra += '<div class="progress"><span style="width:' + pct + '%"></span></div>';
+  extra += '<div class="resume-meta">' + esc(item.episodeName || 'Resume') + '<div class="ep">' + (left ? left + ' min left' : 'Continue') + '</div></div>';
+  if (item.badge) extra += '<div class="play-badge">▶</div>';
+  return '<button class="rail-item card ' + (opts.cls||'') + '" data-focusable data-resume="' + item.id + '" ' +
+    (opts.autofocus ? 'data-autofocus ' : '') + 'data-title="' + esc(item.title || '') + '" title="' + esc(item.title || '') + '" aria-label="' + esc(item.title || 'Resume') + '">' +
+    '<img width="270" height="405" data-src="' + esc(img(item.poster)) + '" alt="' + esc(item.title || 'Resume') + '">' +
+    '<div class="shade"></div>' + extra + '</button>';
 }
 
 function railHTML(title, posts, opts) {
@@ -112,27 +298,13 @@ function railHTML(title, posts, opts) {
     cards += cardHTML(posts[i], {cls: opts.wide ? 'wide' : '', autofocus: opts.autofocus && i===0});
   }
   return '<section class="rail"><div class="rail-head"><h2>' + esc(title) + '</h2>' +
-    (opts.sub ? '<span class="sub">' + esc(opts.sub) + '</span>' : '') + '</div>' +
-    '<div class="rail-row">' + cards + '</div></section>';
+    (opts.sub ? '<span class="sub">' + esc(opts.sub) + '</span>' : '') +
+    '<div class="rail-focus" aria-live="polite"></div></div>' +
+    '<div class="rail-scroll"><div class="rail-track">' + cards + '</div></div></section>';
 }
 
 function setBackdrop(url) {
   const bg = $('#bg');
   if (!url) { bg.style.backgroundImage = 'none'; return; }
   bg.style.backgroundImage = 'url("' + String(url).replace(/"/g,'%22') + '")';
-}
-
-async function ensureTitles(root) {
-  const cards = $$('[data-card]', root || document);
-  for (let i=0;i<cards.length;i++) {
-    const c = cards[i];
-    if (c.getAttribute('data-titled') === '1') continue;
-    const id = c.getAttribute('data-id');
-    if (!id) continue;
-    c.setAttribute('data-titled','1');
-    Data.post(id).then(function(p){
-      const t = c.querySelector('.c-title');
-      if (t && p && p.title) { t.textContent = p.title; c.title = p.title; }
-    }).catch(function(){});
-  }
 }

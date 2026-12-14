@@ -11,20 +11,24 @@ const Player = {
   active: false, playing: false, duration: 0, current: 0,
   tickTimer: null, saveTimer: null, hideTimer: null,
   subs: [], subOn: true, subEl: null,
-  onNext: null, onExit: null,
+  onNext: null, onExit: null, next: null,
 
   open: function(opts) {
     this.post = opts.post; this.episode = opts.episode; this.server = opts.server; this.stream = opts.stream;
-    this.onNext = opts.onNext || null; this.onExit = opts.onExit || null;
+    this.onNext = opts.onNext || null; this.onExit = opts.onExit || null; this.next = opts.next || null;
     this.active = true; this.playing = false; this.duration = 0; this.startTime = opts.startTime || 0; this.current = this.startTime;
     this.subs = []; this.subOn = true;
     const url = Data.hlsURL(this.stream.link);
     $('#player').classList.remove('hidden');
+    const fb = $('#pFeedback'); if (fb) { fb.classList.remove('show'); fb.textContent = ''; }
+    const un = $('#upNext'); if (un) un.classList.add('hidden');
     if (window.Nav) Nav.invalidate();
     $('#pTitle').textContent = this.post.title || '';
     $('#pSub').textContent = (this.episode.name || ('Episode ' + this.episode.number)) + '  ·  ' + (this.server.name || 'Server');
     $('#pLoading').classList.remove('hidden');
     $('#playerUI').classList.add('show');
+    const subSize = parseInt(localStorage.getItem('neko.subsize') || '36', 10);
+    const subEl = $('#subtitle'); if (subEl) subEl.style.fontSize = (subSize || 36) + 'px';
     this.resetHide();
     log('info', 'play ' + url);
     this.setupSubtitles(this.stream.subtitles || []);
@@ -129,6 +133,7 @@ const Player = {
     }
     this.paint();
     this.paintSubs();
+    this.paintUpNext();
   },
 
   paint: function() {
@@ -157,6 +162,7 @@ const Player = {
     if (this.av && this.av.seekTo) { try { this.av.seekTo(t); } catch(e) {} }
     else if (this.video) { try { this.video.currentTime = t/1000; } catch(e) {} }
     this.current = t; this.paint(); this.showUI();
+    this.showFeedback((delta < 0 ? '◀ ' : '▶ ') + Math.abs(delta/1000) + 's · ' + fmtTime(t) + ' / ' + fmtTime(this.duration));
   },
 
   seekTo: function(t) {
@@ -195,7 +201,24 @@ const Player = {
     $('#player').classList.add('hidden');
     if (window.Nav) Nav.invalidate();
     $('#subtitle').textContent = '';
+    const un = $('#upNext'); if (un) un.classList.add('hidden');
     if (this.onExit) { const f = this.onExit; this.onExit = null; f(); }
+  },
+
+  paintUpNext: function() {
+    const el = $('#upNext'); if (!el) return;
+    if (!this.next || !this.duration || this.duration - this.current > 30000) { el.classList.add('hidden'); return; }
+    el.classList.remove('hidden');
+    const t = $('#unTitle'); if (t) t.textContent = this.next.name || ('Episode ' + this.next.number);
+    const c = $('#unCount');
+    if (c) c.textContent = 'Starts in ' + Math.max(0, Math.round((this.duration - this.current) / 1000)) + 's';
+  },
+
+  showFeedback: function(text) {
+    const el = $('#pFeedback'); if (!el) return;
+    el.textContent = text; el.classList.add('show');
+    clearTimeout(this.feedbackTimer);
+    this.feedbackTimer = setTimeout(function(){ el.classList.remove('show'); }, 700);
   },
 
   showUI: function() {

@@ -11,7 +11,7 @@
 <div id="app">
   <div id="bg"></div>
   <header id="topbar">
-    <div class="brand" data-focusable data-action="home">
+    <div class="brand" data-action="home" aria-label="Neko home">
       <span class="brand-mark">NEKO</span><span class="brand-sub">ANIME</span>
     </div>
     <nav id="nav">
@@ -22,19 +22,23 @@
       <button data-focusable data-nav="search">Search</button>
     </nav>
     <div class="top-right">
-      <span id="proxyDot" class="status-dot unknown" title="Companion proxy status"></span>
-      <span id="clock"></span>
-      <button class="icon-btn" data-focusable data-action="settings" title="Settings">⚙</button>
+      <span id="proxyDot" class="status-dot unknown" aria-hidden="true"></span>
+      <span id="proxyStatus" class="status-chip" data-focusable data-action="settings">Relay offline</span>
+      <span id="clock" aria-label="Clock"></span>
+      <button class="icon-btn" data-focusable data-action="settings" title="Settings" aria-label="Settings">⚙</button>
     </div>
   </header>
 
   <main id="screen"></main>
 
-  <div id="toast" class="toast"></div>
+  <div id="focusRing" aria-hidden="true"></div>
+  <div id="toast" class="toast" aria-live="polite"></div>
   <div id="modal" class="modal hidden"><div class="modal-card" id="modalCard"></div></div>
   <div id="player" class="player hidden">
     <div id="videoWrap"></div>
     <div id="subtitle" class="subtitle"></div>
+    <div id="pFeedback" class="p-feedback"></div>
+    <div id="upNext" class="up-next hidden"><div class="un-kicker">Up next</div><div id="unTitle" class="un-title"></div><div id="unCount" class="un-count"></div><button class="btn primary un-btn" data-focusable data-paction="next">Play now</button></div>
     <div id="playerUI" class="player-ui">
       <div class="player-top">
         <div id="pTitle" class="p-title"></div>
@@ -52,7 +56,7 @@
         </div>
         <div class="seek-row">
           <span id="pCur">0:00</span>
-          <div class="seek"><div id="pFill"></div></div>
+          <div class="seek"><div class="track"><div id="pFill"></div></div></div>
           <span id="pDur">0:00</span>
         </div>
       </div>
