@@ -516,7 +516,8 @@ async function playServer(post, ep, serverId) {
     for (let i=0;i<all.length;i++) if (String(all[i].id) === String(ep.id)) { nextEp = all[i+1] || null; break; }
     Player.open({
       post: post, episode: ep, server: server, stream: stream, startTime: startTime, next: nextEp,
-      onNext: function(){ nextEpisode(); },
+      episodes: state.currentEpisodes || [],
+      onNext: function(){ Player.playNext(); },
       onExit: function(){ Nav.refresh(); }
     });
   } catch (e) {
@@ -526,16 +527,7 @@ async function playServer(post, ep, serverId) {
 }
 
 function nextEpisode() {
-  const eps = state.currentEpisodes || [];
-  const post = state.currentPost;
-  if (!post || !eps.length) { Player.close(); return; }
-  const curId = Player.episode && Player.episode.id;
-  let idx = -1;
-  for (let i=0;i<eps.length;i++) if (String(eps[i].id) === String(curId)) { idx = i; break; }
-  const next = eps[idx+1];
-  if (!next) { toast('Last episode'); Player.close(); return; }
-  Player.close();
-  setTimeout(function(){ openServers(post, next); }, 250);
+  Player.playNext();
 }
 
 async function watch(postId) {
@@ -686,34 +678,22 @@ document.addEventListener('click', function(e) {
 function playerAction(a) {
   if (a === 'back') Player.close();
   else if (a === 'toggle') Player.toggle();
-  else if (a === 'rew') Player.seek(-10000);
-  else if (a === 'ff') Player.seek(10000);
-  else if (a === 'sub') Player.toggleSubs();
-  else if (a === 'next') nextEpisode();
+  else if (a === 'rew') Player.seekBy(-10000);
+  else if (a === 'ff') Player.seekBy(10000);
+  else if (a === 'sub') Player.openSubtitleMenu();
+  else if (a === 'episodes') Player.openDrawer();
+  else if (a === 'audio') Player.openAudioMenu();
+  else if (a === 'quality') Player.openQualityMenu();
+  else if (a === 'timeline') Player.focusTimeline();
+  else if (a === 'next') Player.playNext();
+  else if (a === 'cancel-next') Player.cancelUpNext();
+  else if (a === 'cancel') Player.close();
+  else if (a === 'switch-server') Player.openAudioMenu();
 }
 
 document.addEventListener('keydown', function(e) {
   const k = e.keyCode;
-  if (Player.active) {
-    if (k === 10009 || e.key === 'GoBack' || k === 8) { e.preventDefault(); Player.close(); return; }
-    if (k === 415 || k === 19 || k === 179) { e.preventDefault(); Player.toggle(); return; }
-    if (k === 412 || e.key === 'MediaRewind') { e.preventDefault(); Player.seek(-10000); return; }
-    if (k === 413 || e.key === 'MediaFastForward') { e.preventDefault(); Player.seek(10000); return; }
-    if (k === 403) { e.preventDefault(); Player.toggleSubs(); return; }
-    if (k === 404) { e.preventDefault(); nextEpisode(); return; }
-    if (Player.controlsActive) {
-      if (k === 37) { e.preventDefault(); Player.moveControl(-1); return; }
-      if (k === 39) { e.preventDefault(); Player.moveControl(1); return; }
-      if (k === 38 || k === 40) { e.preventDefault(); Player.exitControls(); return; }
-      if (k === 13) { e.preventDefault(); Player.activateControl(); return; }
-      return;
-    }
-    if (k === 38 || k === 40) { e.preventDefault(); Player.enterControls(); return; }
-    if (k === 13) { e.preventDefault(); Player.toggle(); return; }
-    if (k === 37) { e.preventDefault(); Player.seek(-10000); return; }
-    if (k === 39) { e.preventDefault(); Player.seek(10000); return; }
-    return;
-  }
+  if (Player.active) { Player.handleKey(e); return; }
   const modalOpen = !$('#modal').classList.contains('hidden');
   const inInput = e.target && e.target.tagName === 'INPUT';
   if (inInput) {

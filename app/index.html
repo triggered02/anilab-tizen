@@ -36,36 +36,67 @@
   <div id="modal" class="modal hidden"><div class="modal-card" id="modalCard"></div></div>
   <div id="player" class="player hidden">
     <div id="videoWrap"></div>
+    <div id="pDim" class="p-dim"></div>
     <div id="subtitle" class="subtitle"></div>
     <div id="pFeedback" class="p-feedback"></div>
-    <div id="upNext" class="up-next hidden"><div class="un-kicker">Up next</div><div id="unTitle" class="un-title"></div><div id="unCount" class="un-count"></div><button class="btn primary un-btn" data-focusable data-paction="next">Play now</button></div>
-    <div id="pCenter" class="p-center"><div class="p-center-ring"><span id="pCenterIcon">▶</span></div></div>
+
     <div id="playerUI" class="player-ui">
       <div class="player-top">
         <div class="p-top-copy">
-          <div class="p-kicker">Now playing</div>
           <div id="pTitle" class="p-title"></div>
           <div id="pSub" class="p-sub"></div>
         </div>
         <div class="p-top-meta">
-          <span id="pEngine" class="p-chip"></span>
-          <span id="pQuality" class="p-chip quality"></span>
+          <span id="pQuality" class="p-chip quality" data-focusable data-paction="quality">1080p</span>
+          <span id="pAudio" class="p-chip">SUB</span>
         </div>
       </div>
       <div class="player-bottom">
-        <div class="p-times"><span id="pCur">0:00</span><span class="p-sep">/</span><span id="pDur">0:00</span><span id="pHint" class="p-hint">↑↓ Controls · ←→ Seek</span></div>
-        <div class="seek" id="pSeek"><div class="track"><div id="pBuffer"></div><div id="pFill"></div><div id="pKnob"></div></div></div>
+        <div id="pTimeline" class="p-timeline" data-paction="timeline">
+          <div class="p-track"><div id="pBuffer"></div><div id="pFill"></div><div id="pKnob"></div><div id="pResume" class="p-resume"></div></div>
+        </div>
+        <div class="p-time-row"><span id="pCur">0:00</span><span id="pRemain">−0:00</span></div>
         <div class="p-controls">
-          <button id="pBackBtn" data-focusable data-paction="back"><span class="ico">←</span><span class="lbl">Back</span></button>
-          <button id="pRewBtn" data-focusable data-paction="rew"><span class="ico">↺</span><span class="lbl">10 sec</span></button>
-          <button id="pToggleBtn" data-focusable data-paction="toggle"><span class="ico" id="pToggleIcon">▶</span><span class="lbl" id="pToggleLabel">Play</span></button>
-          <button id="pFfBtn" data-focusable data-paction="ff"><span class="ico">↻</span><span class="lbl">10 sec</span></button>
-          <button id="pSubBtn" data-focusable data-paction="sub"><span class="ico">CC</span><span class="lbl">Subtitles</span></button>
-          <button id="pNextBtn" data-focusable data-paction="next"><span class="ico">⏭</span><span class="lbl">Next</span></button>
+          <div class="p-left">
+            <button id="pBackBtn" class="p-control ghost" data-paction="back"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M18 6 9 15l9 9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Back</span></button>
+            <button id="pRewBtn" class="p-control" data-paction="rew"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 7a8 8 0 1 1-7.5 5.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15 3v8l6-4z" fill="currentColor"/><text x="15" y="20" text-anchor="middle" font-size="7" fill="currentColor" font-family="sans-serif">10</text></svg><span>10s</span></button>
+            <button id="pToggleBtn" class="p-control primary" data-paction="toggle"><svg id="pToggleIcon" viewBox="0 0 30 30" aria-hidden="true"><path d="M11 7l13 8-13 8z" fill="currentColor"/></svg></button>
+            <button id="pFfBtn" class="p-control" data-paction="ff"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M15 7a8 8 0 1 0 7.5 5.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M15 3v8l-6-4z" fill="currentColor"/><text x="15" y="20" text-anchor="middle" font-size="7" fill="currentColor" font-family="sans-serif">10</text></svg><span>10s</span></button>
+          </div>
+          <div class="p-right">
+            <button id="pEpisodesBtn" class="p-control wide" data-paction="episodes"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M5 8h20M5 15h20M5 22h20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Episodes</span></button>
+            <button id="pSubBtn" class="p-control wide" data-paction="sub"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="4" y="7" width="22" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 16h6M17 16h5M8 20h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Subtitles</span></button>
+            <button id="pAudioBtn" class="p-control wide" data-paction="audio"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M5 12h5l7-5v16l-7-5H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M21 11a6 6 0 0 1 0 8M24 8a10 10 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span>Audio</span></button>
+          </div>
         </div>
       </div>
     </div>
-    <div id="pLoading" class="p-loading"><div class="spinner"></div><div id="pLoadingText">Loading…</div><button id="pErrorBack" class="btn primary hidden" data-focusable data-paction="back">Back</button></div>
+
+    <div id="pLoading" class="p-loading">
+      <div class="p-skeleton"><span></span><span></span><span></span></div>
+      <div class="spinner"></div>
+      <div id="pLoadingText">Starting stream…</div>
+      <div id="pLoadingActions" class="p-loading-actions hidden"><button class="btn ghost" data-paction="cancel">Cancel</button><button class="btn primary" data-paction="switch-server">Switch server</button></div>
+    </div>
+
+    <div id="upNext" class="up-next hidden">
+      <img id="unPoster" class="un-poster" width="104" height="156" alt="">
+      <div class="un-copy">
+        <div class="un-kicker">Up next</div>
+        <div id="unTitle" class="un-title"></div>
+        <div id="unCount" class="un-count">Playing in 10 seconds</div>
+        <div class="un-actions"><button class="btn primary" data-paction="next">Play now</button><button class="btn ghost" data-paction="cancel-next">Cancel</button></div>
+      </div>
+      <div id="unRing" class="un-ring"><span id="unSeconds">10</span></div>
+    </div>
+
+    <aside id="epDrawer" class="ep-drawer hidden">
+      <div class="ep-drawer-head"><h2 id="epDrawerTitle">Episodes</h2><div id="epDrawerSub" class="ep-drawer-sub"></div></div>
+      <div id="epSeasons" class="ep-seasons"></div>
+      <div id="epRows" class="ep-rows"></div>
+    </aside>
+
+    <div id="pModal" class="p-modal hidden"><div id="pModalCard" class="p-modal-card"></div></div>
   </div>
 </div>
 <script src="js/data.js"></script>

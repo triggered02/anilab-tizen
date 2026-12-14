@@ -6,6 +6,7 @@ UI, remote navigation, HLS playback, subtitles, and resume support.
 ![Neko home](preview-home.png)
 ![Neko detail](preview-detail.png)
 ![Player](preview-player.png)
+![Episode drawer](preview-player-drawer.png)
 ![Server picker](preview-servers.png)
 
 ## Features
@@ -17,7 +18,9 @@ UI, remote navigation, HLS playback, subtitles, and resume support.
 - Latest, Genres, Search, My List
 - Title details, scores, genres, synopsis, seasons / similar titles
 - Episode rail + SUB and DUB server picker
-- Polished TV player: top info chips, progress/knob, 68px controls, pause state, buffering spinner, in-player error overlay
+- 10-foot media UI: timeline with remaining time, SVG controls, focus ring, seek overlay
+- Episodes drawer with seasons, in-player episode switching, subtitle/audio/quality menus
+- Up-next countdown, buffering/loading/error/still-watching states
 - Up-next card with countdown in the player
 - HLS playback with **HTML5 + hls.js** on Tizen 6 (1080p/720p/360p)
 - **AVPlay** engine selectable in Settings
