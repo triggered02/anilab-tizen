@@ -46,9 +46,13 @@ function setProxyStatus(ok){
 }
 
 function setScreen(html, after) {
-  $('#screen').innerHTML = html;
+  const screen = $('#screen');
+  screen.innerHTML = html;
+  screen.classList.remove('screen-enter');
+  void screen.offsetWidth;
+  screen.classList.add('screen-enter');
   Nav.invalidate();
-  $('#screen').scrollTop = 0;
+  screen.scrollTop = 0;
   observeCards();
   requestAnimationFrame(function(){
     const restore = state.restoreScroll;
@@ -738,8 +742,8 @@ document.addEventListener('keydown', function(e) {
     stopRepeat();
     repeatDir = dir;
     repeatDelay = setTimeout(function(){
-      repeatTimer = setInterval(function(){ if (Nav.current) Nav.move(dir); }, 80);
-    }, 400);
+      repeatTimer = setInterval(function(){ if (Nav.current) Nav.move(dir); }, 100);
+    }, 420);
   } else if (k === 13) {
     e.preventDefault();
     stopRepeat();

@@ -18,6 +18,8 @@ const Nav = {
   _scope: null,
   _lastFocusId: null,
   _titleTimer: null,
+  _ringRaf: null,
+  _scrollRaf: null,
   lastIndex: {},
   railMeta: {},
 
@@ -60,6 +62,7 @@ const Nav = {
     if (!noScroll) this.scrollRailTo(rail, i);
     this.focus(card, true);
     this.ensureVisible(card);
+    if (!noScroll) this.trackFocusRing(230);
     return card;
   },
 
@@ -68,9 +71,29 @@ const Nav = {
     const sr = $('#screen').getBoundingClientRect();
     if (r.top < sr.top + 120 || r.bottom > sr.bottom - 30) {
       const top = $('#screen').scrollTop + (r.top - sr.top) - 150;
-      $('#screen').scrollTop = Math.max(0, top);
-      positionFocusRing();
+      this.scrollScreenTo(Math.max(0, top), 180);
     }
+  },
+
+  scrollScreenTo: function(target, ms){
+    const screen = $('#screen');
+    const start = screen.scrollTop;
+    const delta = target - start;
+    if (Math.abs(delta) < 2) { positionFocusRing(); return; }
+    const self = this;
+    const t0 = Date.now();
+    const dur = ms || 180;
+    if (this._scrollRaf) cancelAnimationFrame(this._scrollRaf);
+    function step(){
+      const p = Math.min(1, (Date.now() - t0) / dur);
+      const e = 1 - Math.pow(1 - p, 3);
+      screen.scrollTop = start + delta * e;
+      positionFocusRing();
+      if (p < 1) self._scrollRaf = requestAnimationFrame(step);
+      else { self._scrollRaf = null; self.trackFocusRing(80); }
+    }
+    this.trackFocusRing(dur + 40);
+    step();
   },
 
   scrollRailTo: function(rail, index){
@@ -84,7 +107,20 @@ const Nav = {
     rail.dataset.offset = String(x);
     const track = rail.querySelector('.rail-track');
     if (track) track.style.transform = 'translate3d(' + (-x) + 'px,0,0)';
-    setTimeout(positionFocusRing, 240);
+  },
+
+  trackFocusRing: function(ms){
+    const self = this;
+    const ring = $('#focusRing');
+    if (ring) ring.classList.add('tracking');
+    const end = Date.now() + (ms || 220);
+    if (this._ringRaf) cancelAnimationFrame(this._ringRaf);
+    function step(){
+      positionFocusRing();
+      if (Date.now() < end) self._ringRaf = requestAnimationFrame(step);
+      else { if (ring) ring.classList.remove('tracking'); self._ringRaf = null; }
+    }
+    step();
   },
 
   setRailLabel: function(rail, text){
@@ -112,17 +148,18 @@ const Nav = {
     if (rail) {
       const i = this.indexOfCard(rail, el);
       if (i >= 0) this.lastIndex[this.railId(rail)] = i;
-      if (!noScroll) this.scrollRailTo(rail, i);
+      if (!noScroll) { this.scrollRailTo(rail, i); this.trackFocusRing(230); }
       this.updateRailLabel(rail, el);
     }
 
     if (!noScroll && !rail) {
-      const r = el.getBoundingClientRect();
-      const sr = $('#screen').getBoundingClientRect();
-      const off = r.top < sr.top + 6 || r.bottom > sr.bottom - 6 || r.left < 8 || r.right > sr.right - 8;
-      if (off) {
-        const smooth = !document.documentElement.classList.contains('no-flex-gap');
-        try { el.scrollIntoView({block:'center', inline:'nearest', behavior:smooth ? 'smooth' : 'auto'}); } catch(e){ el.scrollIntoView(); }
+      if (el.closest && el.closest('#screen')) {
+        this.ensureVisible(el);
+      } else {
+        const r = el.getBoundingClientRect();
+        const sr = $('#screen').getBoundingClientRect();
+        const off = r.top < sr.top + 6 || r.bottom > sr.bottom - 6;
+        if (off) { try { el.scrollIntoView({block:'nearest'}); } catch(e) {} }
       }
     }
 
@@ -206,15 +243,7 @@ const Nav = {
       const target = dir === 'down' ? rails[idx+1] : rails[idx-1];
       if (!target) { this.geometryMove(dir, this.items()); return; }
       if (target) {
-        const cards = this.cardsOf(target);
-        const cx = cur.getBoundingClientRect().left + cur.getBoundingClientRect().width / 2;
-        let best = 0, bestD = Infinity;
-        for (let n=0;n<cards.length;n++) {
-          const r = cards[n].getBoundingClientRect();
-          const d = Math.abs((r.left + r.width/2) - cx);
-          if (d < bestD) { bestD = d; best = n; }
-        }
-        this.selectCard(target, best);
+        this.selectCard(target, i);
         return;
       }
       return;
