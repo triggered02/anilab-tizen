@@ -693,6 +693,7 @@ function playerAction(a) {
   else if (a === 'cancel-next') Player.cancelUpNext();
   else if (a === 'cancel') Player.close();
   else if (a === 'switch-server') Player.openAudioMenu();
+  else if (a === 'skip-intro') Player.skipIntro();
 }
 
 document.addEventListener('keydown', function(e) {

@@ -27,7 +27,7 @@ const Player = {
   mode: 'hidden', controlEl: null, timelineScrub: 0,
   drawerMode: 'rows', drawerRow: null, drawerChip: null,
   modalItems: [], modalIndex: 0, modalReturn: 'controls',
-  upNextShown: false, upNextCancelled: false, upNextDeadline: 0, upNextTimer: null, upNextIndex: 0,
+  upNextShown: false, upNextCancelled: false, upNextDeadline: 0, upNextTimer: null, upNextIndex: 0, intro: null, outro: null, introSkipped: false,
   stillTimer: null, stillExitTimer: null, feedbackTimer: null,
   holdDir: null, holdCount: 0, holdTarget: 0, holdTimer: null,
   lastPaint: 0,
@@ -46,6 +46,10 @@ const Player = {
     this.subSize = parseInt(localStorage.getItem('neko.subsize') || '36', 10) || 36;
     this.subBg = localStorage.getItem('neko.subbg') !== '0';
     this.upNextShown = false; this.upNextCancelled = false; this.upNextDeadline = 0; this.upNextIndex = 0;
+    this.intro = (this.stream && this.stream.intro) ? this.stream.intro : null;
+    this.outro = (this.stream && this.stream.outro) ? this.stream.outro : null;
+    this.introSkipped = false;
+    const sk = $('#pSkipBtn'); if (sk) sk.classList.add('hidden');
     this.mode = 'controls'; this.controlEl = null; this.timelineScrub = this.current;
     this.holdDir = null; this.holdCount = 0;
     this.seasonId = this.post.id;
@@ -223,6 +227,7 @@ const Player = {
     }
     this.paint();
     this.paintSubs();
+    this.updateSkip();
     this.checkUpNext();
     this.paintUpNext();
   },
@@ -268,6 +273,24 @@ const Player = {
     el.classList.toggle('bg', !!this.subBg);
   },
 
+  updateSkip: function(){
+    const b = $('#pSkipBtn');
+    if (!b) return;
+    const intro = this.intro;
+    const show = intro && this.current >= intro.start * 1000 && this.current < (intro.end - 1) * 1000 && !this.introSkipped;
+    b.classList.toggle('hidden', !show);
+    if (!show && this.controlEl === b) this.focusControl(2);
+  },
+
+  skipIntro: function(){
+    if (!this.intro) return;
+    this.introSkipped = true;
+    this.seekTo(this.intro.end * 1000 + 300);
+    this.updateSkip();
+    toast('Skipped intro');
+    if (this.mode === 'controls') this.showControls(2);
+  },
+
   updatePlayState: function(){
     const paused = this.av ? !this.playing : (this.video ? this.video.paused : true);
     $('#player').classList.toggle('paused', paused);
@@ -294,7 +317,7 @@ const Player = {
     t = Math.max(0, Math.min(this.duration ? this.duration - 1000 : t, t));
     if (this.av && this.av.seekTo) { try { this.av.seekTo(t); } catch(e) {} }
     else if (this.video) { try { this.video.currentTime = t / 1000; } catch(e) {} }
-    this.current = t; this.paint(true);
+    this.current = t; this.paint(true); this.updateSkip();
   },
 
   seekBy: function(delta){

@@ -9,6 +9,7 @@ UI, remote navigation, HLS playback, subtitles, and resume support.
 ![Episode drawer](preview-player-drawer.png)
 ![Subtitle panel](preview-player-subs.png)
 ![Up next](preview-player-upnext.png)
+![Skip intro](preview-player-skip.png)
 ![Server picker](preview-servers.png)
 
 ## Features
