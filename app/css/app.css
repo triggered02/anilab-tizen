@@ -426,3 +426,4 @@ body.avplay #videoWrap video{display:none}
 .subs-empty{font-size:17px;color:var(--text-2);padding:12px 4px}
 #screen.screen-enter{animation:screenIn 120ms var(--ease)}
 @keyframes screenIn{from{opacity:0}to{opacity:1}}
+.un-actions .btn.focused{box-shadow:0 0 0 4px #fff,0 0 0 12px rgba(255,59,92,.28);transform:translateY(-2px);background:var(--accent);color:#fff}

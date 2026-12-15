@@ -27,7 +27,7 @@ const Player = {
   mode: 'hidden', controlEl: null, timelineScrub: 0,
   drawerMode: 'rows', drawerRow: null, drawerChip: null,
   modalItems: [], modalIndex: 0, modalReturn: 'controls',
-  upNextShown: false, upNextCancelled: false, upNextDeadline: 0, upNextTimer: null,
+  upNextShown: false, upNextCancelled: false, upNextDeadline: 0, upNextTimer: null, upNextIndex: 0,
   stillTimer: null, stillExitTimer: null, feedbackTimer: null,
   holdDir: null, holdCount: 0, holdTarget: 0, holdTimer: null,
   lastPaint: 0,
@@ -45,7 +45,7 @@ const Player = {
     this.subIndex = -1; this.subOn = true; this.subSync = 0;
     this.subSize = parseInt(localStorage.getItem('neko.subsize') || '36', 10) || 36;
     this.subBg = localStorage.getItem('neko.subbg') !== '0';
-    this.upNextShown = false; this.upNextCancelled = false; this.upNextDeadline = 0;
+    this.upNextShown = false; this.upNextCancelled = false; this.upNextDeadline = 0; this.upNextIndex = 0;
     this.mode = 'controls'; this.controlEl = null; this.timelineScrub = this.current;
     this.holdDir = null; this.holdCount = 0;
     this.seasonId = this.post.id;
@@ -329,8 +329,13 @@ const Player = {
     if (e.key === 'ChannelUp' || k === 427) { e.preventDefault(); this.playNext(); return; }
     if (e.key === 'ChannelDown' || k === 428) { e.preventDefault(); this.playPrev(); return; }
     if (e.key === 'Info' || k === 457) { e.preventDefault(); this.openInfo(); return; }
-    if (this.upNextShown && k === 13) { e.preventDefault(); this.playNext(); return; }
-    if (this.upNextShown) this.pauseUpNext(5);
+    if (this.upNextShown) {
+      if (k === 13) { e.preventDefault(); this.activateUpNext(); return; }
+      if (k === 37 || k === 39) { e.preventDefault(); this.focusUpNext(k === 37 ? -1 : 1); this.pauseUpNext(5); return; }
+      if (k === 38 || k === 40) { e.preventDefault(); this.focusUpNext(0); this.pauseUpNext(5); return; }
+      this.pauseUpNext(5);
+      return;
+    }
 
     if (this.mode === 'drawer') { this.drawerKey(k, e); return; }
     if (this.mode === 'modal') { this.modalKey(k, e); return; }
@@ -690,6 +695,9 @@ const Player = {
     const c = $('#unCount'); if (c) c.textContent = next ? 'Playing in 10 seconds' : 'Last episode in this season';
     const sec = $('#unSeconds'); if (sec) sec.textContent = '10';
     const self = this;
+    this.mode = 'upnext';
+    this.clearControlFocus();
+    this.focusUpNext(0);
     clearInterval(this.upNextTimer);
     this.upNextTimer = setInterval(function(){ self.tickUpNext(); }, 1000);
   },
@@ -703,6 +711,25 @@ const Player = {
     if (left <= 0) this.playNext();
   },
 
+  upNextButtons: function(){
+    return $$('#upNext [data-paction]').filter(function(b){ return b.offsetWidth > 0; });
+  },
+
+  focusUpNext: function(index){
+    const list = this.upNextButtons();
+    if (!list.length) return;
+    for (let i=0;i<list.length;i++) list[i].classList.remove('focused');
+    this.upNextIndex = Math.max(0, Math.min(list.length - 1, index));
+    list[this.upNextIndex].classList.add('focused');
+  },
+
+  activateUpNext: function(){
+    const list = this.upNextButtons();
+    if (!list.length) { this.playNext(); return; }
+    const b = list[Math.max(0, Math.min(list.length - 1, this.upNextIndex))];
+    b.click();
+  },
+
   pauseUpNext: function(seconds){
     if (!this.upNextShown) return;
     this.upNextDeadline += seconds * 1000;
@@ -713,11 +740,14 @@ const Player = {
     this.upNextShown = false;
     clearInterval(this.upNextTimer);
     const card = $('#upNext'); if (card) card.classList.add('hidden');
+    $$('#upNext [data-paction]').forEach(function(b){ b.classList.remove('focused'); });
+    if (this.mode === 'upnext') this.mode = 'controls';
   },
 
   cancelUpNext: function(){
     this.upNextCancelled = true;
     this.hideUpNext();
+    this.showControls(2);
   },
 
   openAudioMenu: function(){
