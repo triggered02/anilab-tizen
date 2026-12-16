@@ -16,7 +16,7 @@ UI, remote navigation, HLS playback, subtitles, and resume support.
 
 - 10-foot hero with sharp poster + rotating featured titles
 - 270×405 card rails with focus title in the header
-- Unclipped focus-ring overlay and column-preserving remote navigation
+- Spring-animated focus-ring overlay and column-preserving remote navigation
 - Home, Spotlight / Trending / Most Popular / Top 10 rails
 - Latest, Genres, Search, My List
 - Title details, scores, genres, synopsis, seasons / similar titles
